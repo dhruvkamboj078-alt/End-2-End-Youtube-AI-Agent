@@ -1,100 +1,133 @@
 # 📺 End-to-End YouTube Automation AI Agent 🚀
 
-This guide will help you set up your own **AI-powered YouTube video creation system** — fully automated from idea to upload!
+A self-contained **Python** AI agent that turns a single topic into a complete,
+upload-ready YouTube video — fully automated from idea to upload:
+
+```
+topic ─► script ─► voiceover ─► stock footage ─► edited video
+        ─► title / description / tags ─► thumbnail ─► UPLOAD to YouTube
+```
+
+Every step is modular, so you can swap providers (LLM, voices, image models)
+freely. **See [`API_REQUIREMENTS.md`](API_REQUIREMENTS.md) for the full list of
+APIs you need.**
 
 ---
 
-## ✅ Prerequisites & Accounts Setup
+## ✨ What it does
 
-1. **Create an account on Make.com**  
-   👉 [Sign up here](https://www.make.com/en/register?pc=anaamrasool)
-
-2. **Create an account on OpenRouter**  
-   - Generate an API key and copy it.  
-   👉 [OpenRouter link](https://openrouter.ai/)
-
-3. **Create an account on JSON2Video**  
-   - Generate an API key and copy it.  
-   👉 [JSON2Video link](https://json2video.com/)
-
-4. **Create an account on Pexels**  
-   - Get your API key and copy it.  
-   👉 [Pexels link](https://www.pexels.com/)
-
-5. **Hugging Face Audio Model (Example)**
-   - You can replace this with your own free/paid audio model like ElevenLabs, etc.  
-   👉 [Try it here](https://fishaudio-openaudio-s1-mini.hf.space)
+Given one topic, the agent will:
+1. **Write a script** (OpenRouter LLM) — one clean, voiceover-ready paragraph.
+2. **Generate a voiceover** — free **Edge-TTS** by default (no key), or ElevenLabs.
+3. **Fetch royalty-free B-roll** from **Pexels** matched to the topic.
+4. **Edit the video** — cut clips to the narration, burn-in captions, render MP4 (MoviePy + ffmpeg).
+5. **Write SEO metadata** — clickable **title**, **description**, and **tags**.
+6. **Design a thumbnail** — AI background image + bold caption overlay (1280×720).
+7. **Upload to YouTube** — via YouTube Data API v3 + OAuth, and set the thumbnail.
 
 ---
 
-## ⚙️ Scenario & Google Setup
+## 🔑 Required APIs (summary)
 
-5. **Import the Blueprint**  
-   - In Make.com, create a new scenario.  
-   - Import the blueprint JSON provided in this repository.
+| Service | Purpose | Free? | Key? |
+|---|---|---|---|
+| **OpenRouter** | script, title, description, tags | free tier | ✅ |
+| **Pexels** | stock footage | ✅ free | ✅ |
+| **Edge-TTS** | voiceover | ✅ free | ❌ |
+| **Pollinations.ai** | thumbnail art | ✅ free | ❌ |
+| **YouTube Data API v3 + Google OAuth** | upload | ✅ free (quota) | ✅ OAuth JSON |
+| *(optional)* ElevenLabs / OpenAI DALL-E | premium voice / art | paid | ✅ |
 
-6. **Set Up Your YouTube Automation Spreadsheet**  
-   - Create a Google Sheet to store your video ideas.  
-   - Log in to your Google account inside all Google modules (Google Sheets & YouTube API).  
-   - Make sure the spreadsheet and your YouTube channel are linked properly.
-
----
-
-## 🔗 Connect All Integrations
-
-7. **Connect OpenRouter**  
-   - Paste your OpenRouter API key in the relevant module.
-
-8. **Connect Pexels**  
-   - Paste your Pexels API key in the HTTP module.
-
-9. **Connect JSON2Video**  
-   - Paste your JSON2Video API key in its module.
+Plus **ffmpeg** installed on your machine. Full details, links and setup steps
+in [`API_REQUIREMENTS.md`](API_REQUIREMENTS.md).
 
 ---
 
-## 💡 Tips to Make It Even Better
+## 🚀 Quick Start
 
-- This AI agent is **fully customizable** — create unlimited YouTube videos (long form, short form, horizontal, vertical).
-- The **system prompt** you set is **crucial** — tune it to match your channel’s style and tone.
-- For better results, consider **paid services** like ElevenLabs (voiceover), Veo3, Kling, etc.
-- In JSON2Video, map **multiple videos** together — see how it’s done for two videos in this setup. Expand this logic for longer videos.
-- Experiment with the prompt and adjust modules to suit your unique needs.
+```bash
+# 1. Install system dependency
+sudo apt install ffmpeg        # macOS: brew install ffmpeg | win: winget install ffmpeg
 
-- **When mapping multiple videos in JSON2Video:**
-   - First video URL: {{36.array[1].link}}
-   - Second video URL: {{36.array[2].link}}
-   - Third video URL: {{36.array[3].link}}
-   - …and so on.
+# 2. Install Python dependencies
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 
-- Strictly follow your line count — your video output depends on the number of lines in the script.
-- Never leave JSON2Video video URLs empty; this may cause errors!
-  
----
-## 🚨Error Fix Below
-- **🚨 Attention Everyone!**
-   - If you’re stuck on Module 4 (HTTP) with this error 👇
-   - Error: 422 Unprocessable Entity
-      {"detail":[{"type":"json_invalid","loc":["body",6],"msg":"JSON decode error","ctx":{"error":"Extra data"}}]}
+# 3. Configure your keys
+cp .env.example .env
+# edit .env: add OPENROUTER_API_KEY, PEXELS_API_KEY, and drop in client_secret.json
 
-   - 👉 Fix: In Module 2 (Openrouter), make sure your system prompt tells the model to give the script in one line only with full stops (.), NO new lines!
+# 4. Verify configuration
+python main.py --check "test"
 
-- **✅ Example Prompt:**
-   - You are a script writer. Write 3 lines of script. Use only full stops (.) and no new lines. The script must be one continuous line of text with proper sentences and        full stops.
-     Example Output:
-     Happiness in life is a state of mind that everyone strives to achieve. It is derived from the joy and fulfillment one feels in their heart. True happiness lies in          appreciating the little things and finding contentment in everyday moments.
+# 5. Make & upload a video!
+python main.py "5 habits of highly successful people"
+```
 
-**✨ Hope this helps! Smash the ❤️ if it worked!**
+### Useful flags
+```bash
+# Build the video locally WITHOUT uploading
+python main.py "The history of coffee" --no-upload
 
----
+# Vertical footage for YouTube Shorts, using 6 clips
+python main.py "Morning routine tips" --clips 6 --orientation portrait --no-upload
+```
 
-## 💬 Need Help?
-
-- If you get stuck, **comment on the video** — let’s solve it together!
-- For private help, **DM me on Instagram** (link in my YouTube bio).
-
-📽️ **For a detailed walkthrough, watch the YouTube video:** https://youtu.be/hvD4vOHZkiQ
+Each run creates a timestamped folder under `output/` containing the script,
+voiceover, clips, `final_video.mp4`, and `thumbnail.jpg`.
 
 ---
+
+## 🗂️ Project structure
+
+```
+.
+├── main.py                 # CLI entry point
+├── config.py               # loads .env + validates required keys
+├── requirements.txt
+├── .env.example            # copy to .env and fill in
+├── API_REQUIREMENTS.md     # full list of required APIs & setup
+└── agent/
+    ├── pipeline.py         # orchestrates the whole flow
+    ├── llm.py              # OpenRouter: script / title / description / tags
+    ├── pexels.py           # Pexels: search + download stock footage
+    ├── tts.py              # Edge-TTS (free) / ElevenLabs voiceover
+    ├── video.py            # MoviePy composition (works on v1.x and v2.x)
+    ├── thumbnail.py        # AI image + Pillow text overlay
+    └── youtube_upload.py   # YouTube Data API v3 + OAuth upload
+```
+
+---
+
+## 🔧 Setup deep-dives
+
+### Google / YouTube OAuth (one-time)
+1. https://console.cloud.google.com/ → create a project.
+2. Enable **YouTube Data API v3**.
+3. Configure the **OAuth consent screen** (External) and add yourself as a test user.
+4. **Credentials → Create → OAuth client ID → Desktop app** → download JSON.
+5. Save it as `client_secret.json` in this folder.
+6. First upload opens a browser to authorize; the token is cached in `token.json`.
+
+> Custom thumbnails need a **phone-verified** YouTube channel; otherwise the
+> upload still succeeds and the thumbnail step is skipped with a warning.
+
+### Upgrading quality (optional)
+- **Voice:** set `TTS_PROVIDER=elevenlabs` + your key/voice ID.
+- **Thumbnail art:** set `THUMB_IMAGE_PROVIDER=openai` + `OPENAI_API_KEY`.
+- **Smarter writing:** set `OPENROUTER_MODEL` to a stronger model.
+
+---
+
+## 🧠 How it differs from the Make.com version
+This repo originally shipped a **Make.com no-code blueprint**
+(`Youtube Video.blueprint.json`) and is kept for reference. The Python agent
+above is a **standalone, code-first** implementation of the same idea — no
+Make.com subscription required, fully customizable, and runnable locally or on
+a server/cron for scheduled uploads.
+
+---
+
+📽️ Original walkthrough video: https://youtu.be/hvD4vOHZkiQ
 
 **If this helps you — Like, Share, and Subscribe!** 💙✨
